@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>光影材质室 · Ashin Lab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      width: min(1160px, 92%);
+      background: #0a1016;
+      color: #f2f6fb;
+      font:
+        16px/1.6 system-ui,
+        sans-serif;
+      --ice: #8ff2ce;
+    }
+    header,
+    footer,
+    label,
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      padding: 22px 0;
+      font: 13px monospace;
+      letter-spacing: 0.12em;
+    }
+    a,
+    output,
+    b,
+    small {
+      color: var(--ice);
+    }
+    a {
+      text-decoration: none;
+    }
+    h1 {
+      font-size: clamp(30px, 5vw, 58px);
+      letter-spacing: -0.04em;
+      margin: 25px 0 0;
+    }
+    p,
+    footer,
+    span {
+      color: #aec0ce;
+    }
+    p {
+      margin: 8px 0 26px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      border: 1px solid #2b3a44;
+      border-radius: 24px;
+      overflow: hidden;
+      background: #101a23;
+    }
+    section {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 460px;
+      min-width: 0;
+      background: radial-gradient(ellipse, #20344b, #0b131c 74%);
+    }
+    aside {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 19px;
+      border-left: 1px solid #2b3a44;
+      min-width: 0;
+    }
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      max-width: 100%;
+      accent-color: var(--ice);
+    }
+    input[type="range"],
+    textarea,
+    audio {
+      width: 100%;
+    }
+    button,
+    select,
+    textarea,
+    input[type="number"] {
+      border: 1px solid #405566;
+      background: #192937;
+      color: white;
+      border-radius: 11px;
+      padding: 10px 13px;
+    }
+    button {
+      cursor: pointer;
+      min-height: 44px;
+    }
+    button:hover,
+    button[aria-pressed="true"] {
+      border-color: var(--ice);
+    }
+    button.primary {
+      background: var(--ice);
+      color: #0d2330;
+      font-weight: 700;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+      touch-action: none;
+    }
+    strong {
+      font-size: clamp(28px, 6vw, 72px);
+      overflow-wrap: anywhere;
+      max-width: 90%;
+      text-align: center;
+    }
+    article {
+      width: 90%;
+      padding: 20px 0;
+    }
+    article button {
+      display: block;
+      width: 100%;
+      margin: 10px auto;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    small {
+      line-height: 1.7;
+    }
+    nav a {
+      padding: 8px;
+      letter-spacing: 0;
+    }
+    nav a[aria-current] {
+      color: white;
+      border-bottom: 2px solid var(--ice);
+    }
+    @media (max-width: 760px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      section {
+        min-height: 320px;
+      }
+      aside {
+        border: 0;
+        border-top: 1px solid #2b3a44;
+        padding: 18px;
+      }
+      header {
+        padding-bottom: 0;
+      }
+      nav {
+        gap: 1px;
+      }
+      h1 {
+        margin-top: 12px;
+      }
+    }
+  </style>
+  <header>
+    <a href="https://www.ashin.top/">ASHIN / LAB</a
+    ><span>INTERACTIVE STUDIES</span>
+  </header>
+  <h1>光影材质室</h1>
+  <p>固定同一视角与几何体，移动光源，比较玻璃的透光和金属的反射。</p>
+  <main>
+    <section><canvas></canvas></section>
+    <aside>
+      <nav>
+        <button id="glass">玻璃</button><button id="gold">黄铜</button
+        ><button id="steel">冷钢</button>
+      </nav>
+      <label
+        >粗糙度 %<output></output
+        ><input type="range" id="rough" min="0" max="100" value="15" /></label
+      ><label
+        >金属度 %<output></output
+        ><input type="range" id="metal" min="0" max="100" value="0" /></label
+      ><label
+        >透光率 %<output></output
+        ><input type="range" id="light" min="0" max="100" value="98" /></label
+      ><label
+        >灯光角度 °<output></output
+        ><input type="range" id="angle" min="-150" max="150" value="36"
+      /></label>
+      <nav>
+        <button id="save">保存 A</button
+        ><button id="restore" disabled>恢复 A</button>
+      </nav>
+      <small id="status"></small>
+    </aside>
+  </main>
+  <footer>
+    <span>EXPERIMENT / 03</span
+    ><a href="https://github.com/AshinTop/three.js/tree/feat/ashin-lab"
+      >GitHub ↗</a
+    >
+  </footer>
+  <script type="module">
+    const $ = (s) => document.querySelector(s);
+    const val = (id) => Number($("#" + id).value);
+    for (const r of document.querySelectorAll("input[type=range]")) {
+      const display = () => (r.previousElementSibling.textContent = r.value);
+      r.addEventListener("input", display);
+      display();
+    }
+    // Based on mrdoob/three.js examples/webgl_materials_physical_transmission.html (MIT).
+    const T = await import("../build/three.module.js").catch(() => null);
+    const status = $("#status");
+    if (!T || !$("canvas").getContext("webgl2")) {
+      status.textContent = "请检查网络并启用 WebGL 2";
+      throw Error(status.textContent);
+    }
+    const renderer = new T.WebGLRenderer({
+      canvas: $("canvas"),
+      antialias: true,
+    });
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    const scene = new T.Scene(),
+      camera = new T.PerspectiveCamera(35, 1, 0.1, 50);
+    const env = document.createElement("canvas");
+    env.width = 512;
+    env.height = 256;
+    const ctx = env.getContext("2d");
+    ctx.fillStyle = "#243650";
+    ctx.fillRect(0, 0, 512, 256);
+    for (const [x, y, w, h, col] of [
+      [0, 135, 512, 121, "#647389"],
+      [112, 28, 125, 76, "white"],
+      [375, 44, 37, 120, "#f8cd9b"],
+      [300, 12, 120, 18, "#acdfff"],
+    ]) {
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, w, h);
+    }
+    scene.environment = new T.CanvasTexture(env);
+    scene.environment.colorSpace = T.SRGBColorSpace;
+    scene.environment.mapping = T.EquirectangularReflectionMapping;
+    scene.background = new T.Color(0x132138);
+    const mat = new T.MeshPhysicalMaterial({ thickness: 1.65, ior: 1.48 });
+    const sphere = new T.Mesh(new T.SphereGeometry(1, 96, 64), mat);
+    scene.add(sphere);
+    for (let i = -8; i <= 8; i++) {
+      const bar = new T.Mesh(
+        new T.BoxGeometry(0.16, 9, 0.1),
+        new T.MeshBasicMaterial({ color: i % 3 ? 0x254066 : 0x50bca2 }),
+      );
+      bar.position.set(i * 0.63, 0, -2);
+      bar.rotation.z = 0.29;
+      scene.add(bar);
+    }
+    const lamp = new T.PointLight(0xfff4dc, 85);
+    scene.add(lamp);
+    let color = 0xf3ffff,
+      saved;
+    const ids = ["rough", "metal", "light", "angle"];
+    function render() {
+      const a = (val("angle") * Math.PI) / 180;
+      lamp.position.set(3 * Math.sin(a), 1.6, 3 * Math.cos(a));
+      mat.color.setHex(color);
+      mat.roughness = val("rough") / 100;
+      mat.metalness = val("metal") / 100;
+      mat.transmission = val("light") / 100;
+      renderer.render(scene, camera);
+    }
+    function set(c, ...values) {
+      color = c;
+      values.forEach((v, i) => {
+        const r = $("#" + ids[i]);
+        r.value = v;
+        r.previousElementSibling.textContent = v;
+      });
+      render();
+    }
+    $("#glass").onclick = () => set(0xf3ffff, 15, 0, 98);
+    $("#gold").onclick = () => set(0xf6b654, 24, 100, 0);
+    $("#steel").onclick = () => set(0xc7dcff, 34, 100, 0);
+    $("#save").onclick = () => {
+      saved = [color, ...ids.map(val)];
+      $("#restore").disabled = false;
+      status.textContent = "A 已保存 · 当前页面有效";
+    };
+    $("#restore").onclick = () => {
+      set(...saved);
+      status.textContent = "已恢复 A";
+    };
+    $("aside").oninput = render;
+    new ResizeObserver(() => {
+      const w = $("section").clientWidth,
+        h = $("section").clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.position.z = 4.45 / Math.min(1, camera.aspect);
+      camera.updateProjectionMatrix();
+      render();
+    }).observe($("section"));
+  </script>
+</html>
