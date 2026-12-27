@@ -4,6 +4,22 @@
     name="viewport"
     content="width=device-width, initial-scale=1"
   /><title>光影材质室 · Ashin Lab</title>
+  <link rel="canonical" href="https://ashintop.github.io/three.js/" />
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2211%22%20fill%3D%22%23101219%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23ffce90%22%20stroke-width%3D%222.5%22%3E%3Cellipse%20cx%3D%2220%22%20cy%3D%2220%22%20rx%3D%2216%22%20ry%3D%226.4%22%20transform%3D%22rotate(-45%2020%2020)%22%2F%3E%3Cellipse%20cx%3D%2220%22%20cy%3D%2220%22%20rx%3D%2216%22%20ry%3D%226.4%22%20transform%3D%22rotate(45%2020%2020)%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+  />
+  <meta
+    name="description"
+    content="拖动模型，找到喜欢的光影。保存 A，再换一种材质，左右拖动分界线看高光和折射的变化。"
+  />
+  <meta name="theme-color" content="#0b0d12" />
+  <meta property="og:title" content="光影材质室 · Ashin Lab" />
+  <meta
+    property="og:description"
+    content="拖动模型，找到喜欢的光影。保存 A，再换一种材质，左右拖动分界线看高光和折射的变化。"
+  />
+  <meta property="og:url" content="https://ashintop.github.io/three.js/" />
   <style>
     * {
       box-sizing: border-box;
@@ -574,10 +590,215 @@
         transition: none !important;
       }
     }
+
+    body {
+      background:
+        radial-gradient(
+          ellipse 62% 440px at 18% 0%,
+          color-mix(in srgb, var(--a) 7%, transparent),
+          transparent
+        ),
+        #0b0d12;
+    }
+    header nav {
+      gap: 4px;
+    }
+    header nav a:hover,
+    footer a:hover {
+      color: var(--a);
+    }
+    header nav a[aria-current] {
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a) 22%, transparent);
+    }
+    .logo svg {
+      transition: transform 0.35s;
+    }
+    .logo:hover svg {
+      transform: rotate(90deg);
+    }
+    .meta {
+      margin-top: clamp(18px, 3vh, 32px);
+    }
+    h1 {
+      font-weight: 720;
+      letter-spacing: -0.035em;
+    }
+    h2 {
+      letter-spacing: 0.025em;
+    }
+    aside {
+      background: linear-gradient(
+        155deg,
+        color-mix(in srgb, var(--a) 4%, #14171f),
+        #14171f 45%
+      );
+      gap: 14px;
+    }
+    footer nav {
+      gap: 20px;
+    }
+    footer a {
+      color: var(--dim);
+      padding-block: 8px;
+    }
+    section {
+      box-shadow: inset 0 1px #ffffff08;
+    }
+    button,
+    a,
+    input,
+    select,
+    summary {
+      -webkit-tap-highlight-color: transparent;
+    }
+    button,
+    a,
+    summary {
+      touch-action: manipulation;
+    }
+    .bar span {
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+    @media (max-width: 820px) {
+      header {
+        gap: 8px;
+        padding: 10px 0;
+      }
+      .logo {
+        font-size: 16px;
+        gap: 7px;
+      }
+      .logo svg {
+        width: 26px;
+        height: 26px;
+      }
+      .meta {
+        margin-top: 16px;
+      }
+      aside {
+        gap: 12px;
+      }
+      footer {
+        font-size: 12px;
+      }
+      .bar {
+        padding: 10px;
+      }
+      .bar span {
+        font-size: 11px;
+      }
+      header nav {
+        gap: 0;
+      }
+      header nav a {
+        padding-block: 10px;
+      }
+      input[type="range"] {
+        height: 34px;
+      }
+      body:not(.focused) section {
+        min-height: clamp(260px, min(78vw, 38svh), 470px);
+      }
+      @media (min-height: 610px) {
+        body:not(.focused) section {
+          position: sticky;
+          top: 5px;
+          z-index: 5;
+          box-shadow:
+            0 -8px 0 2px #0b0d12,
+            0 7px 14px #07091299;
+        }
+        aside :is(input, button, audio) {
+          scroll-margin-top: calc(min(78vw, 38svh) + 54px);
+        }
+      }
+    }
+    @media (max-width: 350px) {
+      .bar span {
+        gap: 5px;
+      }
+      .bar .stage-tools button:is(#expand, #fx) {
+        padding-inline: 5px;
+      }
+    }
+    @media (max-height: 760px) and (min-width: 821px) {
+      header {
+        min-height: 62px;
+      }
+      .meta {
+        margin: 14px 0 3px;
+      }
+      h1 {
+        font-size: 36px;
+      }
+      p {
+        margin: 6px 0 16px;
+      }
+    }
+
+    .loading {
+      color: var(--a);
+      font-size: 14px;
+      letter-spacing: 0.1em;
+    }
+    .bar {
+      background: linear-gradient(#090c1540, transparent);
+    }
+    canvas:not(.overlay) {
+      cursor: grab;
+    }
+    canvas:not(.overlay):active {
+      cursor: grabbing;
+    }
+    section:has(.split:not([hidden])) canvas {
+      cursor: ew-resize;
+    }
+    .view {
+      position: absolute;
+      left: 15px;
+      bottom: 15px;
+      z-index: 1;
+      background: #141821bc;
+      font-size: 13px;
+      min-height: 38px;
+    }
+    .rule:before {
+      content: "‹  A │ B  ›";
+      pointer-events: none;
+    }
+    #status {
+      min-height: 24px;
+    }
+    #pair {
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+      position: absolute;
+      bottom: 66px;
+      inset-inline: 15px;
+      pointer-events: none;
+    }
+    #pair[hidden] {
+      display: none;
+    }
+    #pair b {
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: #141821cd;
+      color: white;
+    }
+    .bar span {
+      text-shadow: 0 1px 3px #000;
+    }
   </style>
   <body>
     <header>
-      <a class="logo" href="https://www.ashin.top/"
+      <a
+        class="logo"
+        aria-label="Ashin Lab · 返回实验室"
+        href="https://www.ashin.top/lab/"
         ><svg
           viewBox="0 0 32 32"
           fill="none"
@@ -599,11 +820,43 @@
             transform="rotate(45 16 16)"
           /></svg
         >Ashin Lab</a
-      ><span>INTERACTIVE STUDIES</span>
+      >
+      <nav aria-label="切换实验">
+        <a
+          href="https://ashintop.github.io/Quarks-js/"
+          aria-label="粒子引力场"
+          data-short="粒子"
+          >粒子引力场</a
+        ><a
+          href="https://ashintop.github.io/audio-visualizer-three-js/"
+          aria-label="声音雕塑"
+          data-short="声音"
+          >声音雕塑</a
+        ><a
+          href="https://ashintop.github.io/three.js/"
+          aria-current="page"
+          aria-label="光影材质室"
+          data-short="材质"
+          >光影材质室</a
+        ><a
+          href="https://ashintop.github.io/langgraphjs/"
+          aria-label="AI 工作流沙盒"
+          data-short="工作流"
+          >AI 工作流沙盒</a
+        ><a
+          href="https://ashintop.github.io/lucky-draw/"
+          aria-label="随机抽签实验"
+          data-short="抽签"
+          >随机抽签实验</a
+        >
+      </nav>
     </header>
     <div class="meta">03　/　MATERIAL STUDY</div>
     <h1>光影材质室</h1>
-    <p>选择球体或扭结，保存方案 A 后切换材质，拖动分界线比较两种效果。</p>
+    <p>
+      拖动模型，找到喜欢的光影。保存
+      A，再换一种材质，左右拖动分界线看高光和折射的变化。
+    </p>
     <main>
       <section>
         <div class="bar">
@@ -628,7 +881,7 @@
             ><button id="expand" aria-pressed="false">放大画面 ⛶</button>
           </div>
         </div>
-        <canvas></canvas>
+        <canvas aria-label="光影材质室 · 拖动旋转模型或移动对比分界线"></canvas>
       </section>
       <aside>
         <h2>
@@ -665,7 +918,9 @@
           ><button id="restore" disabled>恢复 A</button
           ><button id="compare" disabled aria-pressed="false">对比</button>
         </nav>
-        <small id="status"></small>
+        <small id="status" aria-live="polite"
+          >先保存 A，再换一种材质试试。</small
+        >
         <div id="mix" hidden>
           <label
             >交互音量<output></output
@@ -681,10 +936,16 @@
       </aside>
     </main>
     <footer>
-      <span>ASHIN LAB　 /　 03 — 05</span
-      ><a href="https://github.com/AshinTop/three.js/tree/feat/ashin-lab"
-        >GitHub ↗</a
+      <a href="https://www.ashin.top/zh-cn/projects/material-light-lab/"
+        >← 作品介绍</a
       >
+      <nav>
+        <a href="./NOTICE.txt">开源许可</a
+        ><a
+          href="https://github.com/AshinTop/three.js/tree/feat/ashin-lab/ashin-lab"
+          >GitHub ↗</a
+        >
+      </nav>
     </footer>
     <script type="module">
       const $ = (s) => document.querySelector(s);
@@ -847,7 +1108,13 @@
       });
 
       // Based on mrdoob/three.js examples/webgl_materials_physical_transmission.html (MIT).
-      const T = await import("../build/three.module.js").catch(() => null);
+      const loading = document.createElement("span");
+      loading.className = "loading";
+      loading.setAttribute("role", "status");
+      loading.textContent = "正在准备 3D 画面…";
+      $("section").append(loading);
+      const T = await import("./vendor/three.module.js").catch(() => null);
+      loading.remove();
       const status = $("#status");
       if (
         !T ||
@@ -868,6 +1135,9 @@
           .querySelectorAll("aside button,aside input")
           .forEach((el) => (el.disabled = true));
       } else {
+        $("canvas").addEventListener("webglcontextlost", () => {
+          status.textContent = "3D 画面已暂停，正在等待浏览器恢复";
+        });
         const renderer = new T.WebGLRenderer({
           canvas: $("canvas"),
           antialias: true,
@@ -952,7 +1222,22 @@
         ];
         const sphere = new T.Mesh(shapes[0], mat);
         scene.add(sphere);
-        sphere.rotation.set(0.45, -0.45, -0.4);
+        let yaw = -0.45,
+          pitch = 0.45;
+        const view = document.createElement("button");
+        view.textContent = "重置视角";
+        view.className = "view";
+        view.onclick = () => {
+          yaw = -0.45;
+          pitch = 0.45;
+          render();
+        };
+        const pair = document.createElement("div");
+        pair.id = "pair";
+        pair.innerHTML = "<b></b><b></b>";
+        $("section").append(view, pair);
+        const materialName = (c) =>
+          c === 0xf3ffff ? "玻璃" : c === 0xf6b654 ? "黄铜" : "冷钢";
         let shape = 0;
         const toggle = document.createElement("button");
         toggle.className = "shape";
@@ -992,7 +1277,7 @@
         function comparing(on) {
           comparison.setAttribute("aria-pressed", String(on));
           comparison.textContent = on ? "关闭" : "对比";
-          for (const el of [overlay, split, rule]) el.hidden = !on;
+          for (const el of [overlay, split, rule, pair]) el.hidden = !on;
           if (on) {
             render();
             crop();
@@ -1009,26 +1294,30 @@
         split.oninput = crop;
         // Accept vertical swipes for page scrolling and horizontal drags anywhere along the divider.
         const stage = $("section");
-        let swiping = false;
+        let swiping = false,
+          origin;
         stage.onpointerdown = (e) => {
-          if (
-            overlay.hidden ||
-            !e.isPrimary ||
-            e.target !== renderer.domElement
-          )
-            return;
+          if (!e.isPrimary || e.target !== renderer.domElement) return;
           swiping = true;
+          origin = [e.clientX, e.clientY, yaw, pitch];
           stage.setPointerCapture(e.pointerId);
         };
         stage.onpointermove = (e) => {
           if (!swiping || !e.isPrimary) return;
+          if (overlay.hidden) {
+            yaw = origin[2] + (e.clientX - origin[0]) * 0.012;
+            pitch = origin[3] + (e.clientY - origin[1]) * 0.012;
+            queueRender();
+            return;
+          }
           const bounds = stage.getBoundingClientRect();
           split.value = (100 * (e.clientX - bounds.left)) / bounds.width;
           crop();
           cross();
         };
         stage.onlostpointercapture = () => (swiping = false);
-        function paint(i, c, rough, metal, light, angle) {
+        function paint(i, c, rough, metal, light, angle, horizontal, vertical) {
+          sphere.rotation.set(vertical, horizontal, -0.4);
           sphere.geometry = shapes[i];
           const a = (angle * Math.PI) / 180;
           lamp.position.set(3 * Math.sin(a), 1.6, 3 * Math.cos(a));
@@ -1037,15 +1326,36 @@
           mat.metalness = metal / 100;
           mat.transmission = light / 100;
           renderer.render(scene, camera);
+          if (!renderer.domElement.dataset.engine)
+            renderer.domElement.dataset.engine = "three";
         }
+        let frame, previousA;
+        function queueRender() {
+          if (!frame)
+            frame = requestAnimationFrame(() => {
+              frame = null;
+              render();
+            });
+        }
+        renderer.domElement.addEventListener("webglcontextrestored", () => {
+          previousA = null;
+          queueRender();
+        });
         function render() {
           if (!overlay.hidden && saved) {
-            paint(saved.shape, ...saved.values);
+            pair.firstChild.textContent =
+              "A · " + materialName(saved.values[0]);
+            pair.lastChild.textContent = "B · " + materialName(color);
+          }
+          // A is fixed. Only rebuild its bitmap for a new snapshot or viewport.
+          if (!overlay.hidden && saved && previousA !== saved) {
+            previousA = saved;
+            paint(saved.shape, ...saved.values, saved.yaw, saved.pitch);
             overlay.width = renderer.domElement.width;
             overlay.height = renderer.domElement.height;
             overlay.getContext("2d").drawImage(renderer.domElement, 0, 0);
           }
-          paint(shape, color, ...ids.map(val));
+          paint(shape, color, ...ids.map(val), yaw, pitch);
           for (const [id, c] of [
             ["gold", 0xf6b654],
             ["steel", 0xc7dcff],
@@ -1068,18 +1378,20 @@
         $("#save").onclick = () => {
           comparing(false);
           comparison.disabled = false;
-          saved = { shape, values: [color, ...ids.map(val)] };
+          saved = { shape, yaw, pitch, values: [color, ...ids.map(val)] };
           $("#restore").disabled = false;
           status.textContent = "A 已保存。调整材质后点「对比」。";
         };
         $("#restore").onclick = () => {
           comparing(false);
+          yaw = saved.yaw;
+          pitch = saved.pitch;
           choose(saved.shape);
           set(...saved.values);
           status.textContent = "已恢复 A";
         };
         $("aside").oninput = (e) => {
-          if (e.target !== volume) render();
+          if (e.target !== volume) queueRender();
         };
         // Inharmonic partials give each surface its own strike and decay.
         for (const [id, partials, decay] of [
@@ -1120,6 +1432,7 @@
             h = $("section").clientHeight;
           renderer.setSize(w, h, false);
           camera.aspect = w / h;
+          previousA = null;
           drawBackdrop(camera.aspect);
           backdrop.needsUpdate = true;
           camera.position.z = 5.22 / Math.min(1, camera.aspect);
