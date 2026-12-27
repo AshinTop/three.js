@@ -269,8 +269,46 @@
       outline: 2px solid var(--a);
       outline-offset: 3px;
     }
-    #expand {
-      min-height: 36px;
+    .stage-tools {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+    #fx {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    #fx[aria-pressed="true"] {
+      background: #101a25ed;
+      color: var(--a);
+      border-color: var(--a);
+    }
+    #fx[aria-pressed="true"] .off,
+    #fx[aria-pressed="false"] .on {
+      display: none;
+    }
+    #mix {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+    #mix label,
+    #mix output {
+      font-size: 13px;
+    }
+    @media (max-width: 420px) {
+      .bar .stage-tools button:is(#expand, #fx) {
+        padding: 5px 7px;
+        font-size: 12px;
+        min-height: 40px;
+      }
+      .stage-tools {
+        gap: 5px;
+      }
+    }
+    #expand,
+    #fx {
+      min-height: 38px;
       padding: 6px 12px;
       pointer-events: auto;
       color: white;
@@ -569,8 +607,26 @@
     <main>
       <section>
         <div class="bar">
-          <span>材质预览</span
-          ><button id="expand" aria-pressed="false">放大画面 ⛶</button>
+          <span>材质预览</span>
+          <div class="stage-tools">
+            <button id="fx" aria-pressed="false" aria-label="交互音效">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path d="M3 9h4l5-4v14l-5-4H3z" />
+                <path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+                <path class="off" d="m16 10 5 5m0-5-5 5" /></svg
+              >音效关</button
+            ><button id="expand" aria-pressed="false">放大画面 ⛶</button>
+          </div>
         </div>
         <canvas></canvas>
       </section>
@@ -610,6 +666,18 @@
           ><button id="compare" disabled aria-pressed="false">对比</button>
         </nav>
         <small id="status"></small>
+        <div id="mix" hidden>
+          <label
+            >交互音量<output></output
+            ><input
+              aria-label="交互音量"
+              type="range"
+              id="volume"
+              min="0"
+              max="100"
+              value="52"
+          /></label>
+        </div>
       </aside>
     </main>
     <footer>
@@ -658,6 +726,126 @@
         $("section").append(button);
         return button;
       }
+      // Short, gesture-enabled voices. Keep interface cues out of the music analyser.
+      const soundButton = $("#fx"),
+        volume = $("#volume");
+      let bus,
+        engine,
+        enabled = false,
+        token = 0;
+      const voices = new Set();
+      function quiet() {
+        if (!engine) return;
+        const now = engine.currentTime;
+        for (const v of voices) {
+          v.env.gain.cancelScheduledValues(now);
+          v.env.gain.setTargetAtTime(0, now, 0.006);
+          v.osc.stop(now + 0.035);
+        }
+        voices.clear();
+      }
+      function level() {
+        volume.previousElementSibling.textContent = volume.value + "%";
+        volume.style.setProperty("--pct", volume.value + "%");
+        if (bus)
+          bus.gain.setTargetAtTime(
+            val("volume") / 100,
+            engine.currentTime,
+            0.012,
+          );
+      }
+      volume.oninput = level;
+      level();
+      function allowed() {
+        return (
+          enabled &&
+          engine?.state === "running" &&
+          !document.hidden &&
+          !(
+            $("audio") &&
+            (!$("audio").paused ||
+              $("#mute").getAttribute("aria-pressed") === "true")
+          )
+        );
+      }
+      function tone(
+        hz,
+        duration = 0.22,
+        amplitude = 0.12,
+        delay = 0,
+        end = hz,
+        pan = 0,
+        type = "sine",
+      ) {
+        if (!allowed() || voices.size >= 24) return;
+        const osc = engine.createOscillator(),
+          env = engine.createGain(),
+          v = { osc, env };
+        const start = engine.currentTime + 0.006 + delay;
+        osc.type = type;
+        osc.frequency.setValueAtTime(hz, start);
+        osc.frequency.exponentialRampToValueAtTime(end, start + duration);
+        env.gain.setValueAtTime(0, start);
+        env.gain.linearRampToValueAtTime(
+          amplitude,
+          start + Math.min(0.009, duration * 0.15),
+        );
+        env.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        osc.connect(env);
+        if (pan && engine.createStereoPanner) {
+          const stereo = engine.createStereoPanner();
+          stereo.pan.value = Math.max(-1, Math.min(1, pan));
+          env.connect(stereo).connect(bus);
+        } else env.connect(bus);
+        voices.add(v);
+        osc.onended = () => {
+          voices.delete(v);
+          osc.disconnect();
+          env.disconnect();
+        };
+        osc.start(start);
+        osc.stop(start + duration + 0.01);
+      }
+      function motif(notes, gap = 0.065, len = 0.24) {
+        notes.forEach((n, i) => tone(n, len, 0.125, i * gap));
+      }
+      function toggleSound(on) {
+        enabled = on;
+        soundButton.setAttribute("aria-pressed", String(on));
+        soundButton.lastChild.textContent = on ? "音效开" : "音效关";
+        $("#mix").hidden = !on;
+        if (!on) quiet();
+      }
+      soundButton.onclick = async () => {
+        const id = ++token;
+        if (enabled) {
+          toggleSound(false);
+          return;
+        }
+        try {
+          if (!engine) {
+            engine = new (window.AudioContext || window.webkitAudioContext)();
+            bus = engine.createGain();
+            bus.gain.value = val("volume") / 100;
+            bus.connect(engine.destination);
+          }
+          toggleSound(true);
+          await engine.resume();
+          if (id === token && enabled) motif([523.25, 784]);
+        } catch {
+          toggleSound(false);
+          soundButton.disabled = true;
+          soundButton.lastChild.textContent = "音效不可用";
+        }
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) quiet();
+      });
+      window.addEventListener("pagehide", () => {
+        ++token;
+        toggleSound(false);
+      });
+
       // Based on mrdoob/three.js examples/webgl_materials_physical_transmission.html (MIT).
       const T = await import("../build/three.module.js").catch(() => null);
       const status = $("#status");
@@ -837,6 +1025,7 @@
           const bounds = stage.getBoundingClientRect();
           split.value = (100 * (e.clientX - bounds.left)) / bounds.width;
           crop();
+          cross();
         };
         stage.onlostpointercapture = () => (swiping = false);
         function paint(i, c, rough, metal, light, angle) {
@@ -889,7 +1078,43 @@
           set(...saved.values);
           status.textContent = "已恢复 A";
         };
-        $("aside").oninput = render;
+        $("aside").oninput = (e) => {
+          if (e.target !== volume) render();
+        };
+        // Inharmonic partials give each surface its own strike and decay.
+        for (const [id, partials, decay] of [
+          ["glass", [1108, 2560, 3720], 0.76],
+          ["gold", [349, 714, 1052], 0.62],
+          ["steel", [622, 937, 1693], 0.38],
+        ])
+          $("#" + id).addEventListener("click", () =>
+            partials.forEach((f, i) =>
+              tone(f, decay / (1 + i * 0.3), [0.16, 0.052, 0.024][i]),
+            ),
+          );
+        $("#save").addEventListener("click", () => motif([440, 660]));
+        $("#restore").addEventListener("click", () => motif([660, 440]));
+        comparison.addEventListener("click", () =>
+          motif(overlay.hidden ? [554, 415] : [415, 554]),
+        );
+        toggle.addEventListener("click", () => tone(310, 0.15, 0.13, 0, 470));
+        let side = 0;
+        split.addEventListener("input", cross);
+        function cross() {
+          const next =
+            Number(split.value) > 54 ? 1 : Number(split.value) < 46 ? -1 : 0;
+          if (next && next !== side) {
+            side = next;
+            tone(
+              next > 0 ? 660 : 494,
+              0.13,
+              0.09,
+              0,
+              next > 0 ? 740 : 440,
+              next * 0.45,
+            );
+          }
+        }
         new ResizeObserver(() => {
           const w = $("section").clientWidth,
             h = $("section").clientHeight;
